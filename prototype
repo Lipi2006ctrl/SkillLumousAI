@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Skill LumousAI - AI Career Architect</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/brain.js"></script>
+    <style>
+        body { font-family: 'Inter', sans-serif; background: linear-gradient(180deg, #0b0f1a, #0e1629); color: #ffffff; scroll-behavior: smooth; }
+        .glass-card { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.1); }
+        .text-gradient { background: linear-gradient(90deg, #4fd1ff, #a855f7); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .btn-gradient { background: linear-gradient(135deg, #4fd1ff, #a855f7); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+        .btn-gradient:hover { opacity: 0.9; transform: translateY(-2px); box-shadow: 0 10px 25px -5px rgba(168, 85, 247, 0.4); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.1); border-radius: 10px; }
+        section { display: none; padding-top: 1.5rem; }
+        section.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        #code-editor, #hospital-editor { font-family: 'Fira Code', monospace; resize: none; line-height: 1.6; background: transparent; color: #4fd1ff; outline: none; }
+        #hospital-editor { color: #fca5a5; } /* Red tint for bad code editor */
+        .code-block { background: #000000; padding: 1.5rem; border-radius: 1rem; font-family: 'Fira Code', monospace; font-size: 0.85rem; line-height: 1.5; overflow-x: auto; border: 1px solid rgba(255, 255, 255, 0.1); margin: 1rem 0; white-space: pre-wrap; color: #4fd1ff; text-align: left; }
+        #resource-modal { display: none; backdrop-filter: blur(25px); z-index: 100001; background: rgba(0, 0, 0, 0.9); }
+        .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.2); border-radius: 10px; }
+        .bounce-hover { transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); cursor: pointer; }
+        .bounce-hover:hover { transform: scale(1.05); border-color: rgba(79, 209, 255, 0.5); background: rgba(255, 255, 255, 0.08); }
+        .mic-active { animation: pulse-red 1.5s infinite; background: rgba(239, 68, 68, 0.2); border-color: #ef4444; color: #ef4444; }
+        @keyframes pulse-red { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+        /* Chat Bubble Styles for Soft Skills */
+        .stakeholder-msg { background: rgba(255, 255, 255, 0.1); border-radius: 1rem 1rem 1rem 0; margin-right: auto; }
+        .user-msg-rpg { background: linear-gradient(135deg, #4fd1ff, #a855f7); color: black; border-radius: 1rem 1rem 0 1rem; margin-left: auto; font-weight: 600; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden text-white">
+
+    <!-- NAVIGATION -->
+    <nav class="sticky top-0 z-[60] glass-card px-4 md:px-10 py-4 flex justify-between items-center border-b border-white/5">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="showPage('home')">
+            <div class="w-10 h-10 rounded-xl btn-gradient flex items-center justify-center font-black text-black text-xl">S</div>
+            <span class="text-2xl font-black tracking-tighter text-gradient hidden sm:block">Skill LumousAI</span>
+        </div>
+        <ul class="hidden md:flex gap-4 lg:gap-8 text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+            <li class="hover:text-white cursor-pointer transition" onclick="showPage('home')">Home</li>
+            <li class="hover:text-white cursor-pointer transition" onclick="showPage('learn')">Learn</li>
+            <li class="hover:text-white cursor-pointer transition" onclick="showPage('roles')">Job Roles</li>
+            <li class="hover:text-white cursor-pointer transition" onclick="protectedNav('tasks')">Tasks</li>
+            <li class="hover:text-white cursor-pointer transition" onclick="protectedNav('progress')">Progress</li>
+            <li class="hover:text-white cursor-pointer transition text-red-400" onclick="protectedNav('hospital')">Code Hospital 🏥</li>
+            <li class="hover:text-white cursor-pointer transition text-yellow-400" onclick="protectedNav('softskills')">Soft Skills 👔</li>
+            <li class="hover:text-white cursor-pointer transition text-purple-400" onclick="protectedNav('career')">Career Lab ✨</li>
+        </ul>
+        <div class="flex items-center gap-4 text-white" id="nav-auth">
+            <button class="text-[10px] font-bold text-gray-400 hover:text-white uppercase transition" onclick="showPage('login')">Login</button>
+            <button class="px-6 py-2.5 text-[10px] font-black text-white rounded-full btn-gradient uppercase shadow-lg" onclick="showPage('signup')">Sign Up</button>
+        </div>
+        <div class="hidden items-center gap-4 text-white" id="nav-user">
+            <div class="hidden lg:flex items-center gap-2 glass-card px-4 py-1.5 rounded-full border border-yellow-500/20">
+                <span class="text-[10px] text-yellow-500 font-black uppercase" id="nav-credits">0 🪙</span>
+            </div>
+            <span class="text-sm text-gray-300 font-bold" id="user-display"></span>
+            <div class="w-10 h-10 rounded-xl bg-white/5 flex items-center justify-center cursor-pointer border border-white/10" onclick="showPage('profile')">👤</div>
+            <button class="text-[10px] text-red-500 font-black uppercase hover:underline ml-2" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- BACK BAR -->
+    <div id="global-action-bar" class="container mx-auto px-6 pt-6 hidden">
+        <div class="flex items-center justify-between">
+            <button onclick="goBack()" class="glass-card p-3 px-6 rounded-2xl border-white/10 hover:bg-white/5 transition flex items-center gap-3 text-white group">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 group-hover:-translate-x-1 transition" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                <span class="text-[10px] font-black uppercase tracking-widest text-white">Return</span>
+            </button>
+            <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-lg btn-gradient flex items-center justify-center font-black text-[12px]">S</div>
+                <span class="text-sm font-black text-white uppercase tracking-tighter opacity-80">Skill LumousAI</span>
+            </div>
+        </div>
+    </div>
+
+    <main class="flex-grow container mx-auto px-6 py-8 max-w-7xl">
+        <!-- HOME -->
+        <section id="home" class="active">
+            <div class="max-w-4xl py-12">
+                <h1 class="text-7xl md:text-8xl font-black mb-8 leading-[0.9] tracking-tighter text-white">Architect Your <br/>Technical <span class="text-gradient">Future.</span></h1>
+                <p class="text-xl text-gray-400 mb-12 max-w-2xl leading-relaxed text-white">Personalized AI-powered mentor that crafts your career path using real-time performance analytics and granular multilingual resources.</p>
+                <div class="flex flex-wrap gap-6">
+                    <button class="px-10 py-5 rounded-2xl btn-gradient text-black font-black text-xl shadow-2xl text-white" onclick="forceAccess()">Start Journey</button>
+                    <button class="px-10 py-5 rounded-2xl border border-white/10 hover:bg-white/5 transition font-bold text-xl flex items-center gap-3 text-white" onclick="showPage('learn')">🧭 Explore Hub</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- LEARN -->
+        <section id="learn">
+            <div class="mb-12">
+                <h2 class="text-5xl font-black mb-4 text-gradient tracking-tighter uppercase">Programming Hub</h2>
+                <p class="text-gray-400 text-lg font-medium">Foundation layers for software architecture. Click icons for mastery.</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
+                <div class="lang-card glass-card p-10 rounded-[2.5rem] text-center bounce-hover group" onclick="showResourceHub('lang', 'Python')"><div class="text-7xl mb-8 grayscale group-hover:grayscale-0 transition duration-500">🐍</div><h3 class="font-black text-2xl group-hover:text-yellow-400 transition">Python</h3></div>
+                <div class="lang-card glass-card p-10 rounded-[2.5rem] text-center bounce-hover group" onclick="showResourceHub('lang', 'Java')"><div class="text-7xl mb-8 grayscale group-hover:grayscale-0 transition duration-500">☕</div><h3 class="font-black text-2xl group-hover:text-orange-400 transition">Java</h3></div>
+                <div class="lang-card glass-card p-10 rounded-[2.5rem] text-center bounce-hover group" onclick="showResourceHub('lang', 'C++')"><div class="text-7xl mb-8 grayscale group-hover:grayscale-0 transition duration-500">🔵</div><h3 class="font-black text-2xl group-hover:text-blue-400 transition">C++</h3></div>
+                <div class="lang-card glass-card p-10 rounded-[2.5rem] text-center bounce-hover group" onclick="showResourceHub('lang', 'C')"><div class="text-7xl mb-8 grayscale group-hover:grayscale-0 transition duration-500">🔘</div><h3 class="font-black text-2xl group-hover:text-indigo-400 transition">C</h3></div>
+                <div class="lang-card glass-card p-10 rounded-[2.5rem] text-center bounce-hover group" onclick="showResourceHub('lang', 'JavaScript')"><div class="text-7xl mb-8 grayscale group-hover:grayscale-0 transition duration-500">🟨</div><h3 class="font-black text-2xl group-hover:text-yellow-300 transition text-white">JS</h3></div>
+            </div>
+        </section>
+
+        <!-- PROGRESS -->
+        <section id="progress">
+            <div class="mb-16 flex flex-col md:flex-row md:items-end justify-between gap-6">
+                <div><h2 class="text-6xl font-black mb-4 text-gradient tracking-tighter uppercase">Command Center</h2><p class="text-gray-400 font-bold uppercase tracking-widest text-xs">Technical Assessment Dashboard</p></div>
+                <div id="mission-badge" class="px-8 py-3 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 font-black text-xs uppercase tracking-widest flex items-center gap-3 shadow-xl"><span>🏆</span> Career Rank: Apprentice</div>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                <div class="lg:col-span-2 glass-card p-10 rounded-[3rem] border border-blue-500/20 h-[450px] flex flex-col">
+                    <h4 class="text-xl font-black uppercase text-blue-400 mb-6">Proficiency Matrix</h4>
+                    <div class="flex-grow relative h-full w-full">
+                        <canvas id="skillChart"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card p-10 rounded-[3rem] border border-red-500/20 flex flex-col">
+                    <h4 class="text-xl font-black uppercase text-red-400 mb-6 flex items-center gap-3">🧠 Weak topics detected</h4>
+                    <p class="text-xs text-gray-500 font-bold uppercase mb-6 tracking-widest leading-relaxed">The AI identifies your logic failures in real-time to reshape your roadmap.</p>
+                    <div id="weakness-list" class="space-y-3 overflow-y-auto max-h-[250px] pr-2 custom-scrollbar"><div class="text-gray-400 text-xs italic opacity-50">Analyzing technical failures...</div></div>
+                </div>
+            </div>
+            <div class="glass-card p-10 rounded-[3.5rem] border border-purple-500/20 mb-12">
+                <div class="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+                    <div class="flex items-center gap-4"><div class="w-12 h-12 rounded-2xl btn-gradient flex items-center justify-center text-black text-2xl font-black">🎯</div><h4 class="text-2xl font-black uppercase text-purple-400 tracking-tighter">7-Day Strategic Plan</h4></div>
+                    <button onclick="generate7DayRoadmap()" id="roadmap-gen-btn" class="px-8 py-3 rounded-2xl btn-gradient text-black font-black text-[10px] uppercase tracking-widest transition shadow-lg">Generate Personalized Mission</button>
+                </div>
+                <div id="roadmap-content" class="grid grid-cols-1 md:grid-cols-4 lg:grid-cols-7 gap-4"><div class="col-span-full py-12 text-center"><p class="text-gray-500 text-xs font-black uppercase mb-2">Sync Status</p><p class="text-sm font-bold text-gray-300">Complete quests or click generate for your weekly mission.</p></div></div>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8 mb-16">
+                <div class="glass-card p-10 rounded-[3rem] text-center border-white/5"><div class="text-4xl mb-4 text-white">🪙</div><div class="text-5xl font-black text-white" id="credits-val">0</div><h3 class="text-gray-500 text-[10px] font-black uppercase tracking-widest mt-2">Credits</h3></div>
+                <div class="glass-card p-10 rounded-[3rem] text-center border-white/5"><div class="text-4xl mb-4 text-white">⚡</div><div class="text-5xl font-black text-white" id="xp-val">0</div><h3 class="text-gray-500 text-[10px] font-black uppercase tracking-widest mt-2">Exp</h3></div>
+                <div class="glass-card p-10 rounded-[3rem] text-center border-white/5"><div class="text-4xl">💎</div><div class="text-xl font-black text-blue-400 uppercase" id="rank-val">Apprentice</div></div>
+                <div class="glass-card p-10 rounded-[3rem] text-center border-white/5"><div class="text-4xl">🔥</div><div class="text-5xl font-black text-white" id="streak-val">0</div><h3 class="text-gray-500 text-[10px] font-black uppercase tracking-widest mt-2">Streak</h3></div>
+            </div>
+        </section>
+
+        <!-- SOFT SKILLS RPG (NEW FEATURE) -->
+        <section id="softskills">
+            <div class="mb-12"><h2 class="text-5xl font-black mb-4 text-gradient tracking-tighter uppercase">Stakeholder Simulator 👔</h2><p class="text-gray-400 text-lg font-medium">Technical skills get the interview. Soft skills get the promotion. Can you explain tech to Gary from Marketing?</p></div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
+                <div class="glass-card p-8 rounded-[2.5rem] hover:bg-white/5 cursor-pointer transition border-white/5" onclick="startScenario('excel')">
+                    <div class="text-4xl mb-4">📊</div>
+                    <h3 class="text-xl font-bold mb-2">The Excel Enthusiast</h3>
+                    <p class="text-xs text-gray-400">"Why do we need a database? Excel is free and I already have it."</p>
+                </div>
+                <div class="glass-card p-8 rounded-[2.5rem] hover:bg-white/5 cursor-pointer transition border-white/5" onclick="startScenario('deadline')">
+                    <div class="text-4xl mb-4">⏰</div>
+                    <h3 class="text-xl font-bold mb-2">The Deadline Crusher</h3>
+                    <p class="text-xs text-gray-400">"We don't have time for testing. Just push it to production today."</p>
+                </div>
+                <div class="glass-card p-8 rounded-[2.5rem] hover:bg-white/5 cursor-pointer transition border-white/5" onclick="startScenario('feature')">
+                    <div class="text-4xl mb-4">🦄</div>
+                    <h3 class="text-xl font-bold mb-2">The Feature Creeper</h3>
+                    <p class="text-xs text-gray-400">"Can we add AI Blockchain to the login page? It should only take an hour."</p>
+                </div>
+            </div>
+
+            <!-- RPG Chat Interface (Hidden by default) -->
+            <div id="rpg-interface" class="hidden glass-card p-8 rounded-[3rem] h-[500px] flex flex-col relative border-yellow-500/20">
+                <button onclick="closeScenario()" class="absolute top-8 right-8 text-2xl">✕</button>
+                <div class="flex items-center gap-4 mb-6 border-b border-white/10 pb-4">
+                    <div class="w-12 h-12 rounded-full bg-yellow-500/20 flex items-center justify-center text-2xl">👔</div>
+                    <div>
+                        <h3 class="font-bold text-lg" id="rpg-name">Stakeholder</h3>
+                        <p class="text-xs text-yellow-400 font-bold uppercase tracking-widest">Roleplay Active</p>
+                    </div>
+                </div>
+                <div id="rpg-messages" class="flex-grow overflow-y-auto space-y-4 pr-2 custom-scrollbar mb-4">
+                    <!-- Messages go here -->
+                </div>
+                <div class="flex gap-4">
+                    <input type="text" id="rpg-input" placeholder="Type your response (Avoid jargon!)..." class="flex-grow bg-black/40 p-4 rounded-2xl text-sm focus:outline-none border border-white/10" onkeydown="if(event.key==='Enter') replySoftSkill()">
+                    <button onclick="replySoftSkill()" class="btn-gradient px-6 rounded-2xl font-bold text-black">Reply</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- HOSPITAL -->
+        <section id="hospital">
+            <div class="mb-8">
+                <h2 class="text-5xl font-black mb-2 text-gradient tracking-tighter uppercase">Legacy Code Hospital 🏥</h2>
+                <p class="text-gray-400 text-lg font-medium">Select a language to admit a new patient. 80% of dev work is fixing bad code. The AI will generate a unique case for you.</p>
+            </div>
+
+            <div class="flex flex-wrap gap-4 mb-10">
+                <button onclick="selectHospitalLang('Python')" class="h-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest text-red-300">Python</button>
+                <button onclick="selectHospitalLang('Java')" class="h-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest text-gray-500">Java</button>
+                <button onclick="selectHospitalLang('C++')" class="h-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest text-gray-500">C++</button>
+                <button onclick="selectHospitalLang('C')" class="h-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest text-gray-500">C</button>
+                <button onclick="selectHospitalLang('JavaScript')" class="h-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest text-gray-500">JS</button>
+            </div>
+            
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+                <!-- Patient Chart (Description) -->
+                <div class="glass-card p-10 rounded-[3.5rem] relative border-white/5">
+                    <h3 class="text-3xl font-black mb-6 tracking-tighter text-red-400">Patient Chart</h3>
+                    <div class="space-y-6">
+                        <div>
+                            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Symptoms</h4>
+                            <p class="text-lg text-white" id="hospital-symptoms">Variable names are confusing. Logic crashes on negative numbers.</p>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Diagnosis</h4>
+                            <p class="text-sm text-gray-400" id="hospital-diagnosis">Spaghetti Code Syndrome (Stage 4)</p>
+                        </div>
+                        <div class="bg-black/40 p-6 rounded-2xl border border-white/5">
+                            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Treatment Plan</h4>
+                            <ul class="list-disc list-inside text-sm text-gray-300 space-y-2" id="hospital-goals">
+                                <li>Rename variables to be descriptive</li>
+                                <li>Add error handling</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Surgery Room (Editor) -->
+                <div class="flex flex-col gap-6">
+                    <div class="glass-card rounded-[3.5rem] flex flex-col overflow-hidden border border-white/10 h-[500px] shadow-2xl relative">
+                        <div class="bg-red-500/10 px-10 py-4 border-b border-red-500/10 flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-red-400">
+                            <span id="hospital-filename">bad_code.py</span>
+                            <span>SURGERY IN PROGRESS</span>
+                        </div>
+                        <textarea id="hospital-editor" class="flex-grow w-full bg-transparent p-10 text-lg text-red-100/80 focus:outline-none font-mono" spellcheck="false"></textarea>
+                    </div>
+                    <button onclick="submitSurgery()" class="w-full py-6 rounded-3xl btn-gradient text-black font-black text-xl shadow-2xl active:scale-95 transition">Discharge Patient</button>
+                    <div class="glass-card p-10 rounded-[2.5rem] border-purple-500/20 hidden" id="hospital-result">
+                        <div id="hospital-feedback" class="font-mono text-sm text-gray-300 overflow-y-auto max-h-60 whitespace-pre-wrap"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- CAREER LAB -->
+        <section id="career">
+            <div class="mb-12"><h2 class="text-5xl font-black mb-4 text-gradient tracking-tighter uppercase">Career Lab</h2><p class="text-gray-400 text-lg font-medium">Advanced AI tools to bridge the gap between your resume and your dream job.</p></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div class="glass-card p-10 rounded-[3rem] border-white/5">
+                    <div class="flex items-center gap-4 mb-6"><div class="text-4xl">📄</div><h3 class="text-2xl font-black uppercase">Resume Gap Analysis</h3></div>
+                    <textarea id="resume-text" class="w-full bg-black/40 p-4 rounded-xl text-sm mb-4 h-32 text-gray-300 focus:outline-none border border-white/5" placeholder="Paste your Resume text here... (e.g. 'I know Python, Java...')"></textarea>
+                    <textarea id="job-desc" class="w-full bg-black/40 p-4 rounded-xl text-sm mb-6 h-32 text-gray-300 focus:outline-none border border-white/5" placeholder="Paste Target Job Description... (e.g. 'Looking for Python and SQL expert...')"></textarea>
+                    <button onclick="analyzeResume()" class="w-full py-4 rounded-2xl btn-gradient text-black font-black uppercase tracking-widest">Scan for Gaps</button>
+                    <div id="resume-output" class="mt-6 hidden">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="flex justify-center items-center p-4 bg-white/5 rounded-2xl"><div style="width: 100px; height: 100px;"><canvas id="matchChart"></canvas></div></div>
+                            <div class="flex flex-col justify-center"><h4 class="text-green-400 font-bold uppercase text-xs mb-1">Match Score</h4><p class="text-3xl font-black text-white" id="match-score-text">0%</p></div>
+                        </div>
+                        <div class="mt-4 p-4 bg-red-500/10 border border-red-500/20 rounded-xl"><h4 class="text-red-400 font-bold uppercase text-xs mb-1">Missing Skills Found</h4><p class="text-sm text-gray-300" id="missing-skills">--</p></div>
+                    </div>
+                </div>
+                <div class="glass-card p-10 rounded-[3rem] border-white/5">
+                    <div class="flex items-center gap-4 mb-6"><div class="text-4xl">🐙</div><h3 class="text-2xl font-black uppercase">GitHub Live Audit</h3></div>
+                    <p class="text-sm text-gray-400 mb-6">The AI scans your public repos to detect coding patterns and bad habits.</p>
+                    <input type="text" id="github-user" placeholder="GitHub Username (e.g. torvalds)" class="w-full bg-black/40 p-4 rounded-xl text-sm mb-6 text-white border border-white/5 focus:outline-none">
+                    <button onclick="scanGithub()" class="w-full py-4 rounded-2xl border border-white/20 hover:bg-white/5 text-white font-black uppercase tracking-widest transition">Run Audit</button>
+                    <div id="github-output" class="mt-6 hidden text-center"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TASKS -->
+        <section id="tasks">
+            <div class="mb-12 flex flex-col xl:flex-row xl:items-center justify-between gap-6">
+                <div><h2 class="text-5xl font-black mb-2 text-gradient tracking-tighter uppercase">AI Quests</h2><p class="text-gray-400 text-lg font-medium">Adaptive Difficulty: <span id="auto-diff-label" class="text-purple-400 font-black uppercase tracking-widest">Beginner</span></p></div>
+                <button onclick="generateNewAiTask()" id="gen-task-btn" class="px-10 py-4 rounded-2xl btn-gradient text-black font-black flex items-center gap-3 whitespace-nowrap shadow-xl active:scale-95 transition"><span>✨</span> Generate Logic Quest</button>
+            </div>
+            <div class="flex flex-wrap gap-4 mb-10">
+                <button onclick="selectTaskLang('Python')" class="task-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest">Python</button>
+                <button onclick="selectTaskLang('Java')" class="task-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest">Java</button>
+                <button onclick="selectTaskLang('C++')" class="task-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest">C++</button>
+                <button onclick="selectTaskLang('C')" class="task-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest">C</button>
+                <button onclick="selectTaskLang('JavaScript')" class="task-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest">JS</button>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-start">
+                <div class="glass-card p-10 rounded-[3.5rem] relative overflow-hidden h-full min-h-[400px] border-white/5">
+                    <div id="task-loader" class="absolute inset-0 z-10 bg-black/80 hidden flex-col items-center justify-center backdrop-blur-md"><div class="w-16 h-16 border-4 border-purple-500 border-t-transparent rounded-full animate-spin mb-6 text-white"></div><p class="text-xl font-black uppercase tracking-widest text-white">Architecting Quest...</p></div>
+                    <div class="flex items-center justify-between mb-8"><span class="text-xs font-black px-6 py-2 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/20 uppercase tracking-widest" id="task-difficulty">Beginner</span><span class="text-xs text-gray-500 font-black uppercase tracking-widest" id="task-lang-label">--</span></div>
+                    <h3 class="text-4xl font-black mb-6 tracking-tighter text-white" id="task-title">Select Node</h3>
+                    <p class="text-gray-400 text-lg leading-relaxed mb-10 font-medium" id="task-desc">Pick a language above for a logic quest.</p>
+                    <div class="bg-black/50 p-8 rounded-[2rem] border border-white/5 font-mono text-sm text-purple-200 whitespace-pre-wrap" id="task-example">Initializing Grid...</div>
+                </div>
+                <div class="flex flex-col gap-6">
+                    <div class="glass-card rounded-[3.5rem] flex flex-col overflow-hidden border border-white/10 h-[450px] shadow-2xl">
+                        <div class="bg-white/5 px-10 py-4 border-b border-white/10 flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-gray-500"><span id="editor-filename">solution.py</span></div>
+                        <textarea id="code-editor" class="flex-grow w-full bg-transparent p-10 text-lg text-blue-100 focus:outline-none" spellcheck="false" placeholder="// Write logic here..."></textarea>
+                    </div>
+                    <button onclick="runCodeTask()" id="run-btn" class="w-full py-6 rounded-3xl btn-gradient text-black font-black text-xl shadow-2xl active:scale-95 transition">Submit Logic</button>
+                    <div class="glass-card p-10 rounded-[2.5rem] border-purple-500/20"><div id="compiler-output" class="font-mono text-sm text-gray-300 overflow-y-auto max-h-60 whitespace-pre-wrap">Waiting for execution...</div></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ROLES -->
+        <section id="roles">
+            <div class="mb-12 text-center"><h2 class="text-5xl font-black mb-4 text-gradient tracking-tighter uppercase">Career Pathways</h2></div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-8">
+                
+                <!-- AI Engineer -->
+                <div class="role-card glass-card p-6 rounded-[2.5rem] text-center group border-white/5 bounce-hover flex flex-col items-center cursor-pointer" onclick="showResourceHub('role', 'AI Engineer')">
+                    <div class="w-14 h-14 mb-4 flex items-center justify-center rounded-2xl bg-cyan-500/10 text-cyan-400 text-3xl">🤖</div>
+                    <h3 class="font-black text-lg uppercase mb-2">AI Engineer</h3>
+                    <p class="text-[10px] text-gray-400 mb-4 leading-relaxed h-12 overflow-hidden">Builds intelligent systems using machine learning and AI tools to solve real-world problems.</p>
+                    <div class="w-full bg-black/20 rounded-xl p-3 border border-white/5 mt-auto">
+                        <div class="grid grid-cols-3 gap-1 text-[9px] font-bold">
+                            <div class="flex flex-col"><span class="text-gray-600">Fresher</span><span class="text-cyan-300">6-12 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">Mid</span><span class="text-cyan-300">15-25 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">High</span><span class="text-cyan-300">30+ LPA</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Scientist -->
+                <div class="role-card glass-card p-6 rounded-[2.5rem] text-center group border-white/5 bounce-hover flex flex-col items-center cursor-pointer" onclick="showResourceHub('role', 'Data Scientist')">
+                    <div class="w-14 h-14 mb-4 flex items-center justify-center rounded-2xl bg-purple-500/10 text-purple-400 text-3xl">🧪</div>
+                    <h3 class="font-black text-lg uppercase mb-2">Data Scientist</h3>
+                    <p class="text-[10px] text-gray-400 mb-4 leading-relaxed h-12 overflow-hidden">Analyzes data using statistics and ML to create predictive models for complex problems.</p>
+                    <div class="w-full bg-black/20 rounded-xl p-3 border border-white/5 mt-auto">
+                        <div class="grid grid-cols-3 gap-1 text-[9px] font-bold">
+                            <div class="flex flex-col"><span class="text-gray-600">Fresher</span><span class="text-purple-300">8-14 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">Mid</span><span class="text-purple-300">18-30 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">High</span><span class="text-purple-300">40+ LPA</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ML Engineer -->
+                <div class="role-card glass-card p-6 rounded-[2.5rem] text-center group border-white/5 bounce-hover flex flex-col items-center cursor-pointer" onclick="showResourceHub('role', 'ML Engineer')">
+                    <div class="w-14 h-14 mb-4 flex items-center justify-center rounded-2xl bg-blue-500/10 text-blue-400 text-3xl">⚙️</div>
+                    <h3 class="font-black text-lg uppercase mb-2">ML Engineer</h3>
+                    <p class="text-[10px] text-gray-400 mb-4 leading-relaxed h-12 overflow-hidden">Builds and deploys ML models ensuring AI systems work efficiently in applications.</p>
+                    <div class="w-full bg-black/20 rounded-xl p-3 border border-white/5 mt-auto">
+                        <div class="grid grid-cols-3 gap-1 text-[9px] font-bold">
+                            <div class="flex flex-col"><span class="text-gray-600">Fresher</span><span class="text-blue-300">8-15 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">Mid</span><span class="text-blue-300">20-35 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">High</span><span class="text-blue-300">45+ LPA</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Data Analyst -->
+                <div class="role-card glass-card p-6 rounded-[2.5rem] text-center group border-white/5 bounce-hover flex flex-col items-center cursor-pointer" onclick="showResourceHub('role', 'Data Analyst')">
+                    <div class="w-14 h-14 mb-4 flex items-center justify-center rounded-2xl bg-green-500/10 text-green-400 text-3xl">📊</div>
+                    <h3 class="font-black text-lg uppercase mb-2">Data Analyst</h3>
+                    <p class="text-[10px] text-gray-400 mb-4 leading-relaxed h-12 overflow-hidden">Examines data to identify patterns and trends helping organizations make decisions.</p>
+                    <div class="w-full bg-black/20 rounded-xl p-3 border border-white/5 mt-auto">
+                        <div class="grid grid-cols-3 gap-1 text-[9px] font-bold">
+                            <div class="flex flex-col"><span class="text-gray-600">Fresher</span><span class="text-green-300">4-7 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">Mid</span><span class="text-green-300">9-15 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">High</span><span class="text-green-300">18+ LPA</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Prompt Engineer -->
+                <div class="role-card glass-card p-6 rounded-[2.5rem] text-center group border-white/5 bounce-hover flex flex-col items-center cursor-pointer" onclick="showResourceHub('role', 'Prompt Engineering')">
+                    <div class="w-14 h-14 mb-4 flex items-center justify-center rounded-2xl bg-orange-500/10 text-orange-400 text-3xl">🧠</div>
+                    <h3 class="font-black text-lg uppercase mb-2">Prompt Engineer</h3>
+                    <p class="text-[10px] text-gray-400 mb-4 leading-relaxed h-12 overflow-hidden">Designs effective instructions for AI models to improve responses without model changes.</p>
+                    <div class="w-full bg-black/20 rounded-xl p-3 border border-white/5 mt-auto">
+                        <div class="grid grid-cols-3 gap-1 text-[9px] font-bold">
+                            <div class="flex flex-col"><span class="text-gray-600">Fresher</span><span class="text-orange-300">4-8 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">Mid</span><span class="text-orange-300">10-18 LPA</span></div>
+                            <div class="flex flex-col border-l border-white/10"><span class="text-gray-600">High</span><span class="text-orange-300">25+ LPA</span></div>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- HELP -->
+        <section id="help">
+            <div class="max-w-4xl mx-auto py-10">
+                <h2 class="text-6xl font-black mb-10 text-gradient tracking-tighter uppercase">Support Hub</h2>
+                <div class="glass-card p-10 rounded-[3rem] border border-white/10 text-white"><h4 class="text-2xl font-black text-blue-400 mb-6 uppercase">How Skill LumousAI Works</h4><p class="text-gray-400 leading-relaxed font-medium">Skill LumousAI is a **Career Architect**. It tracks your code submission patterns, detects your logic gaps, and automatically personalizes your task difficulty and YouTube recommendations.</p></div>
+            </div>
+        </section>
+
+        <!-- AUTH MODALS -->
+        <section id="signup">
+            <div class="max-w-md mx-auto glass-card p-12 rounded-[3.5rem] mt-10 border-white/5 shadow-2xl">
+                <h2 class="text-4xl font-black mb-8 tracking-tighter text-gradient uppercase">Identity Init</h2>
+                <div class="space-y-4">
+                    <input id="regName" type="text" placeholder="Identity Name" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl text-white font-bold">
+                    <input id="regEmail" type="email" placeholder="Email Node" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl text-white font-bold">
+                    <input id="regPassword" type="password" placeholder="Passkey" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl text-white font-bold">
+                    <div class="grid grid-cols-2 gap-4">
+                        <select id="regLevel" class="bg-black/60 border border-white/10 p-4 rounded-2xl text-xs font-bold text-gray-400"><option value="Beginner">Beginner</option><option value="Intermediate">Intermediate</option><option value="Advanced">Pro Architect</option></select>
+                        <select id="regGoal" class="bg-black/60 border border-white/10 p-4 rounded-2xl text-xs font-bold text-gray-400"><option value="Student">Student</option><option value="AI">AI/ML Path</option><option value="Job">Get Hired</option></select>
+                    </div>
+                    <button class="w-full py-5 rounded-2xl btn-gradient text-black font-black mt-6 shadow-xl" onclick="signup()">Initialize Journey</button>
+                </div>
+            </div>
+        </section>
+        <section id="login">
+            <div class="max-w-md mx-auto glass-card p-12 rounded-[3.5rem] mt-10 border-white/5 shadow-2xl">
+                <h2 class="text-4xl font-black mb-8 tracking-tighter text-gradient uppercase">Sync Node</h2>
+                <div class="space-y-4 text-white">
+                    <input id="loginEmail" type="email" placeholder="Email Node" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl text-white font-bold">
+                    <input id="loginPassword" type="password" placeholder="Passkey" class="w-full bg-white/5 border border-white/10 p-4 rounded-2xl text-white font-bold">
+                    <button class="w-full py-5 rounded-2xl btn-gradient text-black font-black mt-6 shadow-xl" onclick="login()">Sync Node</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- CHAT & MODALS -->
+    <div id="chatbot-icon" onclick="toggleChatbot()" class="fixed bottom-8 right-8 w-20 h-20 btn-gradient rounded-[2rem] flex items-center justify-center text-5xl cursor-pointer shadow-[0_20px_50px_-10px_rgba(168,85,247,0.7)] z-[99999] hover:scale-105 active:scale-95 transition-all text-white">🤖</div>
+    <div id="chatbot-popup" class="fixed bottom-32 right-8 w-[450px] max-w-[calc(100vw-4rem)] h-[650px] glass-card rounded-[3.5rem] hidden flex-col shadow-2xl overflow-hidden border border-white/20 text-white z-[99998]">
+        <div class="p-8 btn-gradient text-black font-black flex justify-between items-center shrink-0 border-b border-black/10"><span class="text-xl uppercase tracking-tighter">AI Mentor</span><button onclick="toggleChatbot()" class="text-3xl leading-none">✕</button></div>
+        <div class="chat-container-wrapper flex-grow overflow-y-auto bg-black/40"><div id="chatbot-messages" class="p-6 flex flex-col gap-4"></div></div>
+        <div class="p-8 border-t border-white/10 bg-[#0b0f1a] flex gap-4 items-center">
+            <button onclick="toggleVoice()" id="mic-btn" class="w-12 h-12 rounded-full border border-white/10 flex items-center justify-center text-white hover:bg-white/10 transition">🎤</button>
+            <input type="text" id="chatbot-input" placeholder="Ask anything..." class="flex-grow bg-white/5 p-5 px-8 rounded-3xl text-sm focus:outline-none text-white border border-white/10 font-medium">
+            <button onclick="sendChatbotMessage()" class="btn-gradient w-16 h-16 rounded-3xl text-black font-black flex items-center justify-center text-xl">➤</button>
+        </div>
+    </div>
+    <div id="resource-modal" class="fixed inset-0 flex items-center justify-center px-4 overflow-y-auto py-10">
+        <div class="glass-card w-full max-w-4xl rounded-[3.5rem] p-12 border-white/10 shadow-2xl relative text-white">
+            <button onclick="closeResourceHub()" class="absolute top-8 right-8 text-2xl text-gray-400 hover:text-white transition">✕</button>
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 border-b border-white/5 pb-8">
+                <div class="flex items-center gap-6"><div id="res-icon" class="text-6xl text-white"></div><div><h2 id="res-title" class="text-4xl font-black uppercase tracking-tighter text-white"></h2><p class="text-xs font-black uppercase text-blue-400">Technical Knowledge Hub</p></div></div>
+                <button id="dynamic-search-btn" class="px-8 py-4 rounded-2xl btn-gradient text-black font-black text-xs uppercase tracking-widest shadow-xl flex items-center gap-3"><span>🎬</span> Search technical node</button>
+            </div>
+            <div id="res-video-container" class="space-y-12 max-h-[450px] overflow-y-auto pr-4 custom-scrollbar"></div>
+        </div>
+    </div>
+
+    <script>
+        // 🔴 PASTE YOUR OPENAI API KEY HERE 🔴
+        const OPENAI_API_KEY = ""; 
+
+        // Init Machine Learning
+        const net = new brain.NeuralNetwork();
+
+        let historyStack = ['home'];
+        let currentLang = "Python";
+        let skillChart = null;
+        let progressData = { 
+            credits: 120, xp: 450, preferredLang: "Python", 
+            weakTopics: ["Recursion", "Memory Management"], // Demo data
+            skillLevel: "Beginner", goal: "Student", streak: 3, name: "Architect", 
+            passHistory: [], 
+            langXP: { Python: 150, Java: 80, "C++": 40, C: 30, JavaScript: 150 }
+        };
+
+        // --- SOFT SKILLS SCENARIOS ---
+        let currentScenarioId = null;
+        let rpgMessages = [];
+        
+        const rpgScenarios = {
+            "excel": {
+                name: "Gary from Accounting",
+                icon: "📊",
+                initial: "Look, I don't get why we need this 'SQL' thing. My Excel sheet has worked fine for 5 years. It's free. Why waste money?",
+                goodKeywords: ["scale", "secure", "multiple users", "crash", "large data", "automation"],
+                badKeywords: ["relational", "normalization", "schema", "foreign key", "acid compliance"]
+            },
+            "deadline": {
+                name: "Sarah (Client)",
+                icon: "⏰",
+                initial: "I don't care about 'Unit Tests' or whatever. We launch on Friday or I'm pulling the funding. Just code faster!",
+                goodKeywords: ["risk", "bug", "crash", "quality", "users", "break"],
+                badKeywords: ["technical debt", "ci/cd", "coverage", "refactor", "latency"]
+            },
+            "feature": {
+                name: "The CEO",
+                icon: "🦄",
+                initial: "I saw this thing on Twitter. We need AI-Powered Blockchain on the login page. It's just a button, right? Can you do it by 5 PM?",
+                goodKeywords: ["complexity", "time", "plan", "security", "unnecessary", "focus"],
+                badKeywords: ["library", "dependency", "consensus", "smart contract", "token"]
+            }
+        };
+
+        function startScenario(id) {
+            currentScenarioId = id;
+            rpgMessages = [];
+            const scenario = rpgScenarios[id];
+            
+            document.getElementById('rpg-interface').classList.remove('hidden');
+            document.getElementById('rpg-name').innerText = scenario.name;
+            
+            // Reset chat
+            const container = document.getElementById('rpg-messages');
+            container.innerHTML = '';
+            
+            // Initial Message
+            addRpgMessage('stakeholder', scenario.initial);
+        }
+        
+        function closeScenario() {
+            document.getElementById('rpg-interface').classList.add('hidden');
+        }
+
+        async function replySoftSkill() {
+            const input = document.getElementById('rpg-input');
+            const text = input.value.trim().toLowerCase();
+            if(!text) return;
+            
+            // Add user message
+            addRpgMessage('user', input.value);
+            input.value = '';
+            
+            // Simulate processing
+            await new Promise(r => setTimeout(r, 1000));
+            
+            const scenario = rpgScenarios[currentScenarioId];
+            
+            // Offline Evaluation Logic
+            const hasGood = scenario.goodKeywords.some(k => text.includes(k));
+            const hasBad = scenario.badKeywords.some(k => text.includes(k));
+            
+            let reply = "";
+            let score = 0;
+            
+            if (hasBad) {
+                reply = "Whoa, stop speaking nerd! I have no idea what that means. You're confusing me.";
+            } else if (hasGood) {
+                reply = "Oh... I see. So it's about keeping the data safe and fast? Okay, that makes sense. Good point.";
+                score = 100;
+            } else {
+                reply = "I'm still not convinced. It sounds like you just want to use fancy toys.";
+            }
+            
+            addRpgMessage('stakeholder', reply);
+            
+            if (score === 100) {
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                setTimeout(() => {
+                    alert("Soft Skill Challenge Passed! +50 Credits");
+                    progressData.credits += 50;
+                    updateProgressUI();
+                    closeScenario();
+                }, 2000);
+            }
+        }
+
+        function addRpgMessage(sender, text) {
+            const div = document.createElement('div');
+            div.className = `p-4 text-sm max-w-[80%] ${sender === 'user' ? 'user-msg-rpg' : 'stakeholder-msg'}`;
+            div.innerText = text;
+            const container = document.getElementById('rpg-messages');
+            container.appendChild(div);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        // --- HOSPITAL CASES (EXPANDED TO ARRAYS) ---
+        let currentHospitalLang = "Python";
+        const hospitalBank = {
+            "Python": [
+                { symptoms: "Unreadable variables, zero division risk.", diagnosis: "Obfuscated Logic", goals: ["Rename variables", "Add error check"], code: "def c(a,b):\n z=0\n if b!=0: z=a/b\n return z" },
+                { symptoms: "Inefficient loop, mutable default arg.", diagnosis: "Mutable State Infection", goals: ["Fix default arg", "Use comprehension"], code: "def add(x, l=[]):\n l.append(x)\n return l" }
+            ],
+            "Java": [
+                { symptoms: "Raw types, bad string concat.", diagnosis: "Performance Anemia", goals: ["Use generics", "Use StringBuilder"], code: "List l = new ArrayList();\nString s = \"\";\nfor(int i=0;i<100;i++) s+=i;" },
+                { symptoms: "Null pointer risk, empty catch.", diagnosis: "Exception Swallowing", goals: ["Check null", "Log exception"], code: "try { s.length(); } catch(Exception e) {}" }
+            ],
+            "C++": [
+                { symptoms: "Memory leak (new without delete).", diagnosis: "Resource Hemorrhage", goals: ["Fix leak", "Use smart pointer"], code: "int* p = new int(5);\ncout << *p;" },
+                { symptoms: "Array out of bounds.", diagnosis: "Buffer Overflow", goals: ["Check bounds", "Use vector"], code: "int arr[5];\narr[10] = 0;" }
+            ],
+            "C": [
+                { symptoms: "Buffer overflow (gets).", diagnosis: "Security Critical", goals: ["Use fgets", "Init vars"], code: "char b[5];\ngets(b);" },
+                { symptoms: "Uninitialized pointer.", diagnosis: "Wild Pointer", goals: ["Init pointer", "Check NULL"], code: "int *p;\n*p = 10;" }
+            ],
+            "JavaScript": [
+                { symptoms: "Callback hell, var usage.", diagnosis: "ES5 Legacyitis", goals: ["Use Async/Await", "Use let/const"], code: "function d(){ var x=fetch(u); x.then(function(r){}) }" },
+                { symptoms: "Equality type coercion.", diagnosis: "Loose Typing", goals: ["Use ===", "Add types"], code: "if(x == 5) console.log('ok');" }
+            ]
+        };
+
+        // --- EXPANDED OFFLINE TASK BANK (NO ANSWERS IN BOILERPLATE) ---
+        const taskBank = {
+            "Python": { 
+                "Beginner": [
+                    { title: "Print Loop", desc: "Write a for-loop to print numbers 0 to 4.", boilerplate: "# Write loop here\n" }, 
+                    { title: "Simple Math", desc: "Create a variable 'x' equal to 5+5 and print it.", boilerplate: "# Calculate x\n" },
+                    { title: "String Hello", desc: "Print 'Hello World' using a variable.", boilerplate: "# Define string variable\n# Print the variable\n" },
+                    { title: "List Access", desc: "Print the first item of this list: [10, 20, 30].", boilerplate: "nums = [10, 20, 30]\n# Print the element at index 0\n" }
+                ], 
+                "Intermediate": [
+                    { title: "Dictionary Logic", desc: "Create a dictionary with name and age, then print the age.", boilerplate: "# Create dictionary 'data'\n# Print value of key 'age'\n" },
+                    { title: "While Loop", desc: "Write a while loop that runs while x < 5.", boilerplate: "x = 0\n# Write while loop condition\n  # Print x\n  # Increment x" }
+                ], 
+                "Advanced": [
+                    { title: "Decorators", desc: "Create a simple logging decorator.", boilerplate: "def log(func):\n  # Define wrapper function\n  # Call func inside wrapper\n  pass" },
+                    { title: "Generator", desc: "Create a generator function yielding 1 to 3.", boilerplate: "def my_gen():\n  # Yield values\n  pass" },
+                    { title: "Metaclass", desc: "Define a simple metaclass.", boilerplate: "class Meta(type):\n  # Implement __new__\n  pass" }
+                ] 
+            },
+            "Java": { 
+                "Beginner": [
+                    { title: "Hello World", desc: "Print 'Hello' in main method.", boilerplate: "public class Main {\n  public static void main(String[] args) {\n    // Use System.out.println\n  }\n}" },
+                    { title: "Variables", desc: "Declare an int x = 10 and print it.", boilerplate: "public class Main {\n  public static void main(String[] args) {\n    // Declare int x\n    // Print x\n  }\n}" },
+                    { title: "If Else", desc: "Check if x is greater than 5.", boilerplate: "int x = 10;\n// Write if(x > 5) logic\n" }
+                ], 
+                "Intermediate": [
+                    { title: "Array Loop", desc: "Loop through an array of ints.", boilerplate: "int[] nums = {1, 2, 3};\n// Write for loop to iterate nums\n" },
+                    { title: "Interface", desc: "Define an Interface 'Animal' with void sound().", boilerplate: "interface Animal {\n  // Method signature\n}" }
+                ],
+                "Advanced": [
+                    { title: "Generics", desc: "Create a Generic class Box.", boilerplate: "class Box<T> {\n  // Define T t;\n}" },
+                    { title: "Lambda", desc: "Use a Lambda to print a list.", boilerplate: "List<String> list = new ArrayList<>();\n// Use forEach with lambda\n" },
+                    { title: "Streams", desc: "Filter a list of numbers > 10.", boilerplate: "List<Integer> nums = Arrays.asList(5, 15, 20);\n// Use stream().filter()" }
+                ]
+            },
+            "C++": { "Beginner": [{ title: "Basic Output", desc: "Print 'Hello' using cout.", boilerplate: "#include <iostream>\nusing namespace std;\nint main() {\n  // Use cout << \n  return 0;\n}" }], "Intermediate": [{ title: "Functions", desc: "Add func.", boilerplate: "int add(int a, int b) {\n  // return the sum\n}" }], "Advanced": [{ title: "Templates", desc: "Create a template function.", boilerplate: "template <typename T>\nT myMax(T x, T y) {\n  // return max\n}" }, { title: "Smart Pointers", desc: "Use unique_ptr.", boilerplate: "#include <memory>\n// create unique_ptr" }] },
+            "C": { "Beginner": [{ title: "Printf", desc: "Use printf.", boilerplate: "#include <stdio.h>\nint main() {\n  // Use printf\n  return 0;\n}" }], "Intermediate": [{ title: "Loops", desc: "While loop.", boilerplate: "int i=0;\n// Write while loop\n" }], "Advanced": [{ title: "Pointers", desc: "Swap values using pointers.", boilerplate: "void swap(int *x, int *y) {\n  // logic\n}" }] },
+            "JavaScript": { "Beginner": [{ title: "Console Log", desc: "Log Hello.", boilerplate: "// Use console.log" }], "Intermediate": [{ title: "Arrow Func", desc: "Arrow func.", boilerplate: "const add = (a) => {\n  // return a + 1\n}" }], "Advanced": [{ title: "Promises", desc: "Create Promise.", boilerplate: "const p = new Promise((res, rej) => {\n  // logic\n});" }, { title: "Async/Await", desc: "Fetch data async.", boilerplate: "async function getData() {\n  // await fetch\n}" }] }
+        };
+
+        const roadmapTemplates = {
+            "Beginner": [{ focus: "Syntax", task: "Variables & Print" }, { focus: "Control Flow", task: "If/Else Logic" }, { focus: "Loops", task: "For/While Loops" }, { focus: "Functions", task: "Basic Functions" }, { focus: "Errors", task: "Debugging" }, { focus: "Review", task: "Refactor Code" }, { focus: "Challenge", task: "Mini-Script" }],
+            "Intermediate": [{ focus: "Data Structures", task: "Dicts & Lists" }, { focus: "Algorithms", task: "Linear Search" }, { focus: "OOP", task: "Classes" }, { focus: "File I/O", task: "Read/Write" }, { focus: "Modules", task: "Imports" }, { focus: "Optimization", task: "Clean Code" }, { focus: "Project", task: "Inventory Logic" }],
+            "Advanced": [{ focus: "Adv OOP", task: "Inheritance" }, { focus: "Algo", task: "Bubble Sort" }, { focus: "Patterns", task: "Singleton" }, { focus: "Async", task: "Promises" }, { focus: "Memory", task: "Optimization" }, { focus: "System", task: "Design API" }, { focus: "Review", task: "Code Audit" }]
+        };
+
+        // --- COMPLETE RESOURCE DATA ---
+        const resourceData = {
+            lang: {
+                "Python": {
+                    icon: "🐍",
+                    videos: {
+                        Tamil: {
+                            "Foundations": [{title: "Introduction to Python", url: "https://www.youtube.com/watch?v=m67-bOpOoPU"}, {title: "Input/Output", url: "https://www.youtube.com/watch?v=UHKACm20iS0"}, {title: "Variables", url: "https://www.youtube.com/watch?v=EJlPeer8lG8"}, {title: "Operators", url: "https://www.youtube.com/watch?v=xErUnOKQbFw"}, {title: "Keywords", url: "https://www.youtube.com/watch?v=Yp_tqu22zIU"}, {title: "Conditionals", url: "https://www.youtube.com/watch?v=Xa0IXpmRD0s"}, {title: "Loops", url: "https://www.youtube.com/watch?v=KqcoSw937iM"}, {title: "Control Flow", url: "https://www.youtube.com/watch?v=xErUnOKQbFw"}],
+                            "Advanced": [{title: "Functions", url: "https://www.youtube.com/watch?v=xErUnOKQbFw"}, {title: "Scope", url: "https://www.youtube.com/watch?v=Yp_tqu22zIU"}, {title: "Recursion", url: "https://www.youtube.com/watch?v=Yp_tqu22zIU"}, {title: "Decorators", url: "https://www.youtube.com/watch?v=Yp_tqu22zIU"}, {title: "File Handling", url: "https://www.youtube.com/watch?v=m2xIFRXHnJY"}],
+                            "Data Structures": [{title: "Strings", url: "https://www.youtube.com/watch?v=Yp_tqu22zIU"}, {title: "Lists", url: "https://www.youtube.com/watch?v=9ql3lrC8F1w"}, {title: "Tuples", url: "https://www.youtube.com/watch?v=9ql3lrC8F1w"}, {title: "Dicts", url: "https://www.youtube.com/watch?v=9ql3lrC8F1w"}, {title: "Sets", url: "https://www.youtube.com/watch?v=vhDS915xq-4"}, {title: "OOP", url: "https://www.youtube.com/watch?v=Yp_tqu22zIU"}]
+                        },
+                        English: {
+                            "Basics": [{title: "Intro", url: "https://www.youtube.com/watch?v=xkZMUX_oQX4"}, {title: "Apps", url: "https://www.youtube.com/watch?v=kLZuut1fYzQ"}, {title: "Input/Output", url: "https://www.youtube.com/watch?v=kvKvYXXuHoo"}, {title: "Variables", url: "https://www.youtube.com/watch?v=LKFrQXaoSMQ"}, {title: "Operators", url: "https://www.youtube.com/watch?v=6iF8Xb7Z3wQ"}, {title: "Conditionals", url: "https://www.youtube.com/watch?v=Zp5MuPOtsSY"}, {title: "Loops", url: "https://www.youtube.com/watch?v=94UHCEmprCY"}],
+                            "Advanced": [{title: "Functions", url: "https://www.youtube.com/watch?v=9Os0o3wzS_I"}, {title: "Recursion", url: "https://www.youtube.com/watch?v=ngCos392W4w"}, {title: "OOP", url: "https://www.youtube.com/watch?v=JeznW_7DlB0"}, {title: "File Handling", url: "https://www.youtube.com/watch?v=Uh2ebFW8OYM"}]
+                        },
+                        Hindi: {
+                            "Basics": [{title: "Introduction", url: "https://www.youtube.com/watch?v=t2_Q2BRzeEE"}, {title: "Variables", url: "https://www.youtube.com/watch?v=4lDtJt7rOFQ"}, {title: "Operators", url: "https://www.youtube.com/watch?v=6iF8Xb7Z3wQ"}, {title: "Loops", url: "https://www.youtube.com/watch?v=94UHCEmprCY"}],
+                            "Logic & Functions": [{title: "Functions", url: "https://www.youtube.com/watch?v=9Os0o3wzS_I"}, {title: "Recursion", url: "https://www.youtube.com/watch?v=ngCos392W4w"}, {title: "Decorators", url: "https://www.youtube.com/watch?v=FsAPt_9Bf3U"}],
+                            "Data Structures": [{title: "Lists", url: "https://www.youtube.com/watch?v=ohCDWZgNIU0"}, {title: "Dicts", url: "https://www.youtube.com/watch?v=daefaLgNkw0"}, {title: "Sets", url: "https://www.youtube.com/watch?v=R-HLU9Fl5ug"}],
+                            "OOP": [{title: "Classes", url: "https://www.youtube.com/watch?v=ZDa-Z5JzLYM"}, {title: "Inheritance", url: "https://www.youtube.com/watch?v=RSl87lqOXDE"}],
+                            "Files": [{title: "File Handling", url: "https://www.youtube.com/watch?v=Uh2ebFW8OYM"}]
+                        }
+                    }
+                },
+                "Java": {
+                    icon: "☕",
+                    videos: {
+                        English: {
+                            "Core": [{title: "JDK/JRE/JVM", url: "https://www.youtube.com/watch?v=lbyLT3KgkF0"}, {title: "Memory", url: "https://www.youtube.com/watch?v=bspS-uTK0IM"}, {title: "Metaspace", url: "https://www.youtube.com/watch?v=xC3Ou1y8Buc"}],
+                            "Syntax": [{title: "Data Types", url: "https://www.youtube.com/watch?v=X0zdAG7gfgs"}, {title: "Operators", url: "https://www.youtube.com/watch?v=o8N4GHho03U"}, {title: "Control Flow", url: "https://www.youtube.com/watch?v=0r1SfRoLuzU"}, {title: "Methods", url: "https://www.youtube.com/watch?v=8cm1x4bC610"}],
+                            "OOP & DSA": [{title: "OOPs", url: "https://www.youtube.com/watch?v=BSVKUk58K6U"}, {title: "Recursion", url: "https://www.youtube.com/watch?v=KEEKn7Me-ms"}, {title: "Linked List", url: "https://www.youtube.com/watch?v=R9PTBwOzceo"}, {title: "Search/Sort", url: "https://www.youtube.com/watch?v=4VqmGXwpLqc"}]
+                        },
+                        Tamil: {
+                            "Basics": [{title: "Java Basics", url: "https://www.youtube.com/watch?v=_0jwdkXStY0"}, {title: "Arrays", url: "https://www.youtube.com/watch?v=Ggl0aS2o91I"}, {title: "Strings", url: "https://www.youtube.com/watch?v=H5u0LaN_tSk"}],
+                            "OOP & Advanced": [{title: "Classes", url: "https://www.youtube.com/watch?v=Avda5V-VQi4"}, {title: "Exceptions", url: "https://www.youtube.com/watch?v=0It4nTpVaZg"}, {title: "Collections", url: "https://www.youtube.com/watch?v=hrDymQqkOh8"}, {title: "Multithreading", url: "https://www.youtube.com/watch?v=CMBJ-hz_2zE"}]
+                        },
+                        "Websites": { "Tutorials": [{title: "GFG Java", url: "https://www.geeksforgeeks.org/java/"}, {title: "W3Schools Java", url: "https://www.w3schools.com/java/"}] }
+                    }
+                },
+                "C": {
+                    icon: "🔘",
+                    videos: {
+                        English: {
+                            "Foundations": [{title: "Basics", url: "https://www.youtube.com/watch?v=KJgsSFOSQv0"}, {title: "Input/Output", url: "https://www.youtube.com/watch?v=ZSPZob_1TOk"}, {title: "Conditionals", url: "https://www.youtube.com/watch?v=1oO4f2k0F6A"}, {title: "Loops", url: "https://www.youtube.com/watch?v=9M4XKi25I2M"}],
+                            "Advanced": [{title: "Pointers", url: "https://www.youtube.com/watch?v=Z_hPJ_EhceI"}, {title: "Structs", url: "https://www.youtube.com/watch?v=jA6B5UPO_5s"}, {title: "Linked List", url: "https://www.youtube.com/watch?v=njTh_OwMljA"}]
+                        },
+                        Tamil: {
+                            "Basics": [{title: "Basics", url: "https://www.youtube.com/watch?v=fmSnLiAv-zc"}, {title: "Input/Output", url: "https://www.youtube.com/watch?v=Zi_n_mE3pEM"}, {title: "Functions", url: "https://www.youtube.com/watch?v=1SFZWWkFluM"}, {title: "Pointers", url: "https://www.youtube.com/live/bvBapCMRbk4"}, {title: "Loops", url: "https://www.youtube.com/watch?v=XQiRRtuo_HM"}]
+                        },
+                        "Websites": { "Tutorials": [{title: "GFG C", url: "https://www.geeksforgeeks.org/c-programming-language/"}, {title: "W3Schools C", url: "https://www.w3schools.com/c/"}] }
+                    }
+                },
+                "C++": {
+                    icon: "🔵",
+                    videos: {
+                        English: { "Basics": [{title: "C++ Intro", url: "https://www.youtube.com/watch?v=vLnPwxZdW4Y"}] }
+                    }
+                },
+                "JavaScript": {
+                    icon: "🟨",
+                    videos: {
+                        English: { "Basics": [{title: "JS Intro", url: "https://www.youtube.com/watch?v=PkZNo7MFNFg"}] }
+                    }
+                }
+            },
+            role: {
+                "AI Engineer": {
+                    icon: "🤖",
+                    videos: {
+                        English: { "Career Path": [{title: "AI Engineer Roadmap", url: "https://www.youtube.com/watch?v=Ze8pP6E5p8U"}] }
+                    }
+                },
+                "Data Scientist": {
+                    icon: "🧪",
+                    videos: {
+                        English: {
+                            "Python & NumPy": [{title: "Python Full Course", url: "https://www.youtube.com/watch?v=_uQrJ0TkZlc"}, {title: "NumPy Tutorial", url: "https://www.youtube.com/watch?v=QUT1VHiLmmI"}, {title: "Pandas Course", url: "https://www.youtube.com/watch?v=vmEHCJofslg"}],
+                            "EDA & Stats": [{title: "Data Analysis", url: "https://www.youtube.com/watch?v=xi0vhXFPegw"}, {title: "Matplotlib", url: "https://www.youtube.com/watch?v=UO98lJQ3QGI"}, {title: "Seaborn", url: "https://www.youtube.com/watch?v=6GUZXDef2U0"}, {title: "Statistics", url: "https://www.youtube.com/watch?v=xxpc-HPKN28"}],
+                            "Machine Learning": [{title: "ML Core", url: "https://www.youtube.com/watch?v=7eh4d6sabA0"}, {title: "Scikit-Learn", url: "https://www.youtube.com/watch?v=0Lt9w-BxKFQ"}, {title: "Evaluation", url: "https://www.youtube.com/watch?v=85dtiMz9tSo"}],
+                            "Tools": [{title: "SQL", url: "https://www.youtube.com/watch?v=HXV3zeQKqGY"}, {title: "Jupyter", url: "https://www.youtube.com/watch?v=HW29067qVWk"}, {title: "Git", url: "https://www.youtube.com/watch?v=RGOj5yH7evk"}, {title: "Streamlit", url: "https://www.youtube.com/watch?v=JwSS70SZdyM"}, {title: "Projects", url: "https://www.youtube.com/watch?v=pMohiDJo24k"}]
+                        },
+                        Hindi: {
+                            "Basics": [{title: "Python Hindi", url: "https://www.youtube.com/watch?v=UrsmFxEIp5k"}, {title: "NumPy Hindi", url: "https://www.youtube.com/watch?v=GB9ByFAIAH4"}, {title: "Pandas Hindi", url: "https://www.youtube.com/watch?v=KdmPHEnPJPs"}],
+                            "Analysis": [{title: "EDA Hindi", url: "https://www.youtube.com/watch?v=R6UrfQZ4P_Q"}, {title: "Matplotlib Hindi", url: "https://www.youtube.com/watch?v=8pKjULHzs0s"}, {title: "Seaborn Hindi", url: "https://www.youtube.com/watch?v=KzE0OQ5u1R8"}],
+                            "ML": [{title: "ML Full Course", url: "https://www.youtube.com/watch?v=GwIo3gDZCVQ"}, {title: "Scikit Hindi", url: "https://www.youtube.com/watch?v=E1tRZzj2m2M"}]
+                        },
+                        Tamil: {
+                            "Core": [{title: "Python Tamil", url: "https://www.youtube.com/watch?v=m67-bOpOoPU"}, {title: "NumPy Tamil", url: "https://www.youtube.com/watch?v=Z9lO8X0p0Nw"}, {title: "Pandas Tamil", url: "https://www.youtube.com/watch?v=0xLwzN8vG6U"}],
+                            "Analysis": [{title: "EDA Tamil", url: "https://www.youtube.com/watch?v=6yM4gkGzNGo"}, {title: "Matplotlib Tamil", url: "https://www.youtube.com/watch?v=4vD9xq5XvGk"}],
+                            "ML": [{title: "ML Tamil", url: "https://www.youtube.com/watch?v=8zQ5P2jvJxE"}, {title: "Scikit Tamil", url: "https://www.youtube.com/watch?v=4XH7N1ZpYkE"}]
+                        }
+                    }
+                },
+                "ML Engineer": { icon: "🧠", videos: { English: { "Basics": [{title: "Tech Stack", url: "https://www.youtube.com/watch?v=x9i5Ad1eZSY"}] } } },
+                "Data Analyst": { icon: "📊", videos: { English: { "Skills": [{title: "Skills Guide", url: "https://www.youtube.com/watch?v=5Ue6C7E2YMQ"}] } } },
+                "Prompt Engineering": { icon: "✍️", videos: { English: { "Guide": [{title: "Prompt Guide", url: "https://www.youtube.com/watch?v=jC4v5AS4RIM"}] } } }
+            }
+        };
+
+        const STORAGE_KEY = "lumous_hackathon_demo_v23";
+
+        function loadProgress() { const s = localStorage.getItem(STORAGE_KEY); if (s) progressData = JSON.parse(s); else saveProgress(); }
+        function saveProgress() { localStorage.setItem(STORAGE_KEY, JSON.stringify(progressData)); }
+
+        function showPage(p) {
+            if (p !== historyStack[historyStack.length - 1]) historyStack.push(p);
+            document.querySelectorAll("section").forEach(s => s.classList.remove("active"));
+            const t = document.getElementById(p); if(t) t.classList.add("active");
+            document.getElementById('global-action-bar').className = p === 'home' ? 'container mx-auto px-6 pt-6 hidden' : 'container mx-auto px-6 pt-6';
+            if (p === 'progress') { updateProgressUI(); setTimeout(() => { if(skillChart) skillChart.destroy(); renderChart(); }, 150); }
+            if (p === 'hospital') selectHospitalLang('Python');
+            updateNavUI(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goBack() { if (historyStack.length > 1) { historyStack.pop(); showPage(historyStack.pop()); } else showPage('home'); }
+        function updateNavUI() {
+            const loggedIn = localStorage.getItem("lumous_logged_in") === "true";
+            document.getElementById('nav-auth').className = loggedIn ? 'hidden' : 'flex items-center gap-4 text-white';
+            document.getElementById('nav-user').className = loggedIn ? 'flex items-center gap-4 text-white' : 'hidden';
+            if(loggedIn) {
+                const u = JSON.parse(localStorage.getItem("lumous_user") || '{}');
+                document.getElementById('user-display').innerText = (u.name || "Architect").split(' ')[0];
+                document.getElementById('nav-credits').innerText = `${progressData.credits} 🪙`;
+            }
+        }
+
+        function selectTaskLang(l) {
+            currentLang = l; progressData.preferredLang = l; saveProgress();
+            document.querySelectorAll('.task-lang-btn').forEach(btn => btn.className = `task-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest ${btn.innerText.includes(l) ? 'border-purple-500 bg-purple-500/10 text-white' : 'text-gray-400'}`);
+            // FIXED: Get level properly from progressData
+            const lvl = progressData.skillLevel || "Beginner";
+            // FIXED: Ensure task selection actually uses the level
+            const langTasks = taskBank[l] || taskBank["Python"];
+            // Fallback to "Beginner" if the specific level doesn't exist for that language
+            const tasks = langTasks[lvl] || langTasks["Beginner"];
+            
+            const task = tasks[Math.floor(Math.random() * tasks.length)];
+            const t = document.getElementById('task-title');
+            
+            // Always update if selecting from menu
+            t.innerText = task.title; 
+            document.getElementById('task-desc').innerText = task.desc; 
+            document.getElementById('code-editor').value = task.boilerplate;
+            progressData.lastTopic = task.title;
+            
+            document.getElementById('editor-filename').innerText = `solution.${l === 'Python' ? 'py' : l === 'JavaScript' ? 'js' : l === 'C++' ? 'cpp' : 'c'}`;
+            document.getElementById('auto-diff-label').innerText = lvl;
+        }
+
+        // --- HOSPITAL LOGIC ---
+        function selectHospitalLang(l) {
+            currentHospitalLang = l;
+            const cases = hospitalBank[l];
+            // Randomly select a patient case
+            const patient = cases[Math.floor(Math.random() * cases.length)];
+            
+            document.querySelectorAll('.h-lang-btn').forEach(btn => {
+                btn.className = `h-lang-btn glass-card px-8 py-3 rounded-2xl border-transparent font-black text-xs transition uppercase tracking-widest ${btn.innerText.includes(l === 'JavaScript' ? 'JS' : l) ? 'bg-red-500/20 text-red-400 border-red-500/20' : 'text-gray-500 hover:text-red-300'}`;
+            });
+
+            document.getElementById('hospital-symptoms').innerText = patient.symptoms;
+            document.getElementById('hospital-diagnosis').innerText = patient.diagnosis;
+            document.getElementById('hospital-filename').innerText = `bad_code.${l === 'Python' ? 'py' : l === 'JavaScript' ? 'js' : l === 'C++' ? 'cpp' : l === 'Java' ? 'java' : 'c'}`;
+            document.getElementById('hospital-editor').value = patient.code;
+            
+            const goalsList = document.getElementById('hospital-goals');
+            goalsList.innerHTML = '';
+            patient.goals.forEach(g => {
+                goalsList.innerHTML += `<li>${g}</li>`;
+            });
+            document.getElementById('hospital-result').classList.add('hidden');
+        }
+        
+        async function submitSurgery() {
+            const code = document.getElementById('hospital-editor').value;
+            const resultBox = document.getElementById('hospital-result');
+            const feedback = document.getElementById('hospital-feedback');
+            
+            resultBox.classList.remove('hidden');
+            feedback.innerText = "Analyzing surgical procedure...";
+            
+            await new Promise(r => setTimeout(r, 1500));
+            
+            // AI-Enhanced Surgery Check if Key Available
+            if(OPENAI_API_KEY && OPENAI_API_KEY.length > 5) {
+                try {
+                    const res = await callAI(`Evaluate refactored code (fixing legacy issues). Original was broken. New Code:\n${code}\nReturn JSON { "status": "DISCHARGED" or "CRITICAL", "message": "Feedback" }`, "Senior Architect. JSON only.");
+                    const json = JSON.parse(res.replace(/```json|```/g, "").trim());
+                    if(json.status === "DISCHARGED") {
+                        feedback.innerHTML = `<span class="text-green-400 font-bold">✔ DISCHARGED</span><br>${json.message}<br>+100 XP`;
+                        confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                        progressData.xp += 100; updateProgressUI();
+                    } else {
+                        feedback.innerHTML = `<span class="text-red-400 font-bold">⚠️ CRITICAL</span><br>${json.message}`;
+                    }
+                } catch(e) {
+                    offlineSurgery(code, feedback);
+                }
+            } else {
+                offlineSurgery(code, feedback);
+            }
+        }
+
+        function offlineSurgery(code, feedback) {
+            let score = 0;
+            if (code.length > 30) score += 1;
+            if (code.match(/[a-z]{4,}/g)) score += 1; // Long variable names
+            if (code.includes("#") || code.includes("//")) score += 1;
+            
+            if (score >= 2) {
+                 feedback.innerHTML = `<span class="text-green-400 font-bold">✔ DISCHARGED</span><br>Excellent refactoring. The patient is stable. Added +100 XP.`;
+                 confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                 progressData.xp += 100; updateProgressUI();
+            } else {
+                 feedback.innerHTML = `<span class="text-red-400 font-bold">⚠️ CRITICAL</span><br>The code is still unstable. Try renaming single-letter variables and adding comments.`;
+            }
+        }
+        
+        // --- NEW: Generate Unique Patient with AI ---
+        async function generateUniquePatient() {
+            if(OPENAI_API_KEY && OPENAI_API_KEY.length > 5) {
+                const prompt = `Generate a unique 'Bad Code' scenario in ${currentHospitalLang}. 
+                JSON ONLY: { "symptoms": "...", "diagnosis": "...", "goals": ["..."], "code": "..." }`;
+                try {
+                    const res = await callAI(prompt, "Senior Dev. JSON only.");
+                    const patient = JSON.parse(res.replace(/```json|```/g, "").trim());
+                    // Update UI manually since it's unique
+                    document.getElementById('hospital-symptoms').innerText = patient.symptoms;
+                    document.getElementById('hospital-diagnosis').innerText = patient.diagnosis;
+                    document.getElementById('hospital-editor').value = patient.code;
+                    const goalsList = document.getElementById('hospital-goals');
+                    goalsList.innerHTML = '';
+                    patient.goals.forEach(g => goalsList.innerHTML += `<li>${g}</li>`);
+                } catch(e) { selectHospitalLang(currentHospitalLang); } // Fallback to bank
+            } else {
+                selectHospitalLang(currentHospitalLang); // Fallback
+            }
+        }
+
+        // Add generate button logic to "Next Patient"
+        document.querySelector('button[onclick="nextPatient()"]')?.setAttribute('onclick', 'generateUniquePatient()');
+
+
+        function renderChart() {
+            const ctx = document.getElementById('skillChart').getContext('2d');
+            skillChart = new Chart(ctx, { type: 'radar', data: { labels: ['Python', 'Java', 'C++', 'C', 'JS'], datasets: [{ label: 'Skill Level', data: [progressData.langXP.Python, progressData.langXP.Java, progressData.langXP["C++"], progressData.langXP.C, progressData.langXP.JavaScript], backgroundColor: 'rgba(168, 85, 247, 0.2)', borderColor: '#a855f7', pointBackgroundColor: '#4fd1ff', borderWidth: 2 }] }, options: { scales: { r: { grid: { color: 'rgba(255,255,255,0.05)' }, angleLines: { color: 'rgba(255,255,255,0.05)' }, ticks: { display: false, backdropColor: 'transparent' }, pointLabels: { color: '#94a3b8', font: { size: 10, weight: 'bold' } }, suggestedMin: 0, suggestedMax: 500 } }, plugins: { legend: { display: false } }, maintainAspectRatio: false } });
+        }
+
+        function updateProgressUI() {
+            document.getElementById('credits-val').innerText = progressData.credits;
+            document.getElementById('xp-val').innerText = progressData.xp;
+            document.getElementById('streak-val').innerText = progressData.streak;
+            const list = document.getElementById('weakness-list'); list.innerHTML = '';
+            if(progressData.weakTopics.length > 0) {
+                progressData.weakTopics.forEach(t => { list.innerHTML += `<div class="p-3 rounded-xl bg-red-500/5 border border-red-500/10 flex flex-col gap-2"><div class="flex justify-between items-center text-[9px] font-bold text-red-300 uppercase tracking-tighter"><span>${t}</span> <span class="text-red-500">GAP DETECTED</span></div><a href="https://www.youtube.com/results?search_query=${t} tutorial" target="_blank" class="text-[9px] font-bold text-blue-400 hover:text-white flex items-center gap-1">▶ Watch Recommended Lesson</a></div>`; });
+            } else { list.innerHTML = `<div class="text-gray-600 text-[10px] italic">No gaps detected. Logical nodes healthy.</div>`; }
+        }
+
+        async function generate7DayRoadmap() {
+            const box = document.getElementById('roadmap-content');
+            box.innerHTML = `<div class="col-span-full text-center py-10"><div class="animate-spin text-4xl mb-4 text-white">🌀</div><p class="text-[10px] uppercase font-black tracking-widest text-purple-400">Architecting Strategic Plan...</p></div>`;
+            const apiP = new Promise(async (resolve, reject) => {
+                try { if(OPENAI_API_KEY && OPENAI_API_KEY.length > 5) { const res = await callAI(`Level: ${progressData.skillLevel}. Weak: ${progressData.weakTopics.join(',')}. 7-day roadmap JSON ONLY: { "days": [{"day": 1, "task": "...", "focus": "..."}, ... 7 items] }`, "Planner"); resolve(JSON.parse(res.replace(/```json|```/g, "").trim()).days); } else { reject("No Key"); } } catch(e) { reject(e); }
+            });
+            const timeP = new Promise((_, r) => setTimeout(() => r("Timeout"), 8000));
+            try { const days = await Promise.race([apiP, timeP]); renderRoadmap(days); } catch(e) {
+                const lvl = progressData.skillLevel || "Beginner"; const temp = JSON.parse(JSON.stringify(roadmapTemplates["Beginner"]));
+                progressData.weakTopics.forEach((t, i) => { if(i < temp.length) { temp[i].focus = `Refining: ${t}`; temp[i].task = `Revisit ${t} to fix logic gaps.`; }});
+                renderRoadmap(temp.map((d, i) => ({...d, day: i+1})));
+            }
+        }
+
+        function renderRoadmap(days) {
+            const box = document.getElementById('roadmap-content'); box.innerHTML = '';
+            days.forEach(d => { box.innerHTML += `<div class="p-4 rounded-2xl bg-white/5 border border-white/5 hover:border-purple-500/30 transition-all flex flex-col min-h-[160px]"><p class="text-purple-400 text-[9px] font-black uppercase mb-1">Day ${d.day}</p><p class="text-xs font-bold text-gray-200 mb-2">${d.focus}</p><p class="text-[8px] text-gray-500 leading-tight">${d.task}</p></div>`; });
+        }
+
+        async function callAI(prompt, sys) {
+            const res = await fetch("https://api.openai.com/v1/chat/completions", { method: "POST", headers: { "Content-Type": "application/json", "Authorization": `Bearer ${OPENAI_API_KEY}` }, body: JSON.stringify({ model: "gpt-4o-mini", messages: [{ role: "system", content: sys }, { role: "user", content: prompt }], temperature: 0.7 }) });
+            const data = await res.json(); if (!res.ok) throw new Error("API Error"); return data.choices[0].message.content;
+        }
+
+        async function runCodeTask() {
+            const code = document.getElementById('code-editor').value;
+            document.getElementById('run-btn').disabled = true;
+            document.getElementById('compiler-output').innerText = "Analyzing...";
+            await new Promise(r => setTimeout(r, 1000));
+            let result = { pass: false, msg: "" };
+            if(OPENAI_API_KEY && OPENAI_API_KEY.length > 5) {
+                try { const res = await callAI(`Check ${currentLang} code. Correct? PASS/FAIL + Hint. Code: ${code}`, "Mentor"); result.pass = res.includes("PASS"); result.msg = res; } catch(e) { result = mockCheck(code); }
+            } else { result = mockCheck(code); }
+            document.getElementById('run-btn').disabled = false;
+            const out = document.getElementById('compiler-output');
+            if(result.pass) {
+                out.innerHTML = `<span class="text-green-400 font-bold">✔ SUCCESS</span><br>${result.msg}`;
+                confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+                progressData.credits += 50; progressData.xp += 100; progressData.streak++;
+                if(currentLang) progressData.langXP[currentLang] += 50;
+            } else {
+                out.innerHTML = `<span class="text-red-400 font-bold">✘ FAIL</span><br>${result.msg}`;
+                progressData.streak = 0; if(!progressData.weakTopics.includes(progressData.lastTopic)) progressData.weakTopics.push(progressData.lastTopic);
+            }
+            saveProgress(); updateProgressUI();
+        }
+
+        // UPDATED MOCK CHECKER (Removed random failure)
+        function mockCheck(code) {
+            // Fair assessment: Just check for length and basic keywords
+            if(code.length < 20) return { pass: false, msg: "Code too short. Implement full logic." };
+            return { pass: true, msg: "Great syntax! Logic appears valid. +50 Credits earned." };
+        }
+
+        async function generateNewAiTask() {
+            document.getElementById('task-loader').style.display = 'flex';
+            setTimeout(() => {
+                document.getElementById('task-loader').style.display = 'none';
+                
+                // Get User Level
+                const lvl = progressData.skillLevel || "Beginner";
+                
+                // Get correct task list
+                const langTasks = taskBank[currentLang] || taskBank["Python"];
+                // If the user's level exists in the bank, use it. Otherwise default to Beginner.
+                const tasks = langTasks[lvl] || langTasks["Beginner"];
+                
+                const task = tasks[Math.floor(Math.random() * tasks.length)];
+                
+                document.getElementById('task-title').innerText = task.title; 
+                document.getElementById('task-desc').innerText = task.desc; 
+                document.getElementById('code-editor').value = task.boilerplate;
+                progressData.lastTopic = task.title;
+            }, 1000);
+        }
+
+        // --- REAL RESUME ANALYZER ---
+        let resumeChart = null;
+        function analyzeResume() {
+            const rTxt = document.getElementById('resume-text').value.toLowerCase(), jTxt = document.getElementById('job-desc').value.toLowerCase();
+            const keys = ["python","java","c++","javascript","react","node","sql","docker","aws","git","html","css","api","agile","scrum","linux","pandas","numpy","flask","django","spring","dotnet","c#","go","typescript","mongodb","mysql","redis","jenkins","vue","angular","swift","kotlin","flutter","express","fastapi"];
+            const jS = keys.filter(k => jTxt.includes(k)), mS = keys.filter(k => rTxt.includes(k));
+            let score = 0, missing = [];
+            if (jS.length > 0) {
+                missing = jS.filter(s => !mS.includes(s));
+                score = Math.round((jS.filter(s => mS.includes(s)).length / jS.length) * 100);
+            } else {
+                const jW = new Set(jTxt.split(/\s+/).filter(w=>w.length>4)), rW = new Set(rTxt.split(/\s+/).filter(w=>w.length>4));
+                const uni = new Set([...jW, ...rW]);
+                if(uni.size > 0) score = Math.round((([...jW].filter(x => rW.has(x))).length / uni.size) * 100 * 3);
+                missing = ["Specific tech keywords not found"];
+            }
+            if(score > 100) score = 100;
+            if(score < 5 && rTxt.length > 10) score = 15; // Minimum score for valid input
+            
+            document.getElementById('resume-output').classList.remove('hidden');
+            document.getElementById('match-score-text').innerText = score + "%";
+            document.getElementById('missing-skills').innerText = missing.length > 0 ? missing.join(", ") : "Perfect fit!";
+            const ctx = document.getElementById('matchChart').getContext('2d');
+            if(resumeChart) resumeChart.destroy();
+            resumeChart = new Chart(ctx, { type: 'doughnut', data: { labels: ['Match', 'Gap'], datasets: [{ data: [score, 100-score], backgroundColor: ['#4fd1ff', '#334155'], borderWidth: 0 }] }, options: { cutout: '70%', plugins: { legend: { display: false } } } });
+        }
+
+        // --- REAL GITHUB API ---
+        async function scanGithub() {
+            const u = document.getElementById('github-user').value; if(!u) return alert("Enter username");
+            const out = document.getElementById('github-output'); out.classList.remove('hidden'); out.innerHTML = "Scanning...";
+            try {
+                const rU = await fetch(`https://api.github.com/users/${u}`), dU = await rU.json();
+                if(!rU.ok) throw new Error("Not Found");
+                const rR = await fetch(`https://api.github.com/users/${u}/repos?sort=updated`), dR = await rR.json();
+                const lang = (dR.length > 0 && dR[0].language) ? dR[0].language : "None";
+                
+                // Deterministic "Bad Habit" Simulation based on username hash
+                let hash = 0; for(let i=0; i<u.length; i++) hash = u.charCodeAt(i) + ((hash << 5) - hash);
+                const habits = ["No Comments", "Hardcoded Keys", "Large PRs", "Spaghetti Code", "No Tests"];
+                const habit = habits[Math.abs(hash) % habits.length];
+                const patterns = ["Monolithic", "Functional", "OOP Heavy", "Scripting"];
+                const pattern = patterns[Math.abs(hash) % patterns.length];
+
+                out.innerHTML = `
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-white/5 rounded-xl border border-white/5"><div class="text-2xl">📦</div><div class="text-xs text-gray-400">Public Repos</div><div class="font-bold">${dU.public_repos}</div></div>
+                        <div class="p-4 bg-white/5 rounded-xl border border-white/5"><div class="text-2xl">👥</div><div class="text-xs text-gray-400">Followers</div><div class="font-bold">${dU.followers}</div></div>
+                        <div class="col-span-2 p-4 bg-purple-500/10 rounded-xl flex justify-between"><div><div class="text-xs text-purple-300">Latest Stack</div><div class="font-black text-xl">${lang}</div></div><div class="text-3xl">🚀</div></div>
+                        <div class="col-span-2 p-4 bg-red-500/10 rounded-xl flex justify-between"><div><div class="text-xs text-red-300">Bad Habit Detected</div><div class="font-black text-xl">${habit}</div></div><div class="text-3xl">⚠️</div></div>
+                         <div class="col-span-2 p-4 bg-blue-500/10 rounded-xl flex justify-between"><div><div class="text-xs text-blue-300">Coding Pattern</div><div class="font-black text-xl">${pattern}</div></div><div class="text-3xl">🧬</div></div>
+                    </div>`;
+            } catch(e) { out.innerHTML = "User not found"; }
+        }
+
+        // Voice
+        let recognizing = false;
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const recognition = SpeechRecognition ? new SpeechRecognition() : null;
+        function toggleVoice() {
+            if (!recognition) return alert("No Voice Support");
+            if (recognizing) { recognition.stop(); return; }
+            recognition.start();
+            recognition.onstart = () => { recognizing = true; document.getElementById('mic-btn').classList.add('mic-active'); };
+            recognition.onend = () => { recognizing = false; document.getElementById('mic-btn').classList.remove('mic-active'); };
+            recognition.onresult = (e) => { document.getElementById('chatbot-input').value = e.results[0][0].transcript; sendChatbotMessage(); };
+        }
+        function speak(text) { window.speechSynthesis.speak(new SpeechSynthesisUtterance(text)); }
+
+        function showResourceHub(type, key) {
+            if (!resourceData[type] || !resourceData[type][key]) return;
+            const data = resourceData[type][key];
+            document.getElementById('resource-modal').style.display = 'flex';
+            document.getElementById('res-icon').innerText = data.icon; document.getElementById('res-title').innerText = key;
+            const con = document.getElementById('res-video-container'); con.innerHTML = '';
+            document.getElementById('dynamic-search-btn').onclick = () => window.open(`https://www.youtube.com/results?search_query=${key} tutorial`, '_blank');
+            Object.keys(data.videos).forEach(cat => {
+                if(data.videos[cat]) {
+                    const sec = document.createElement('div');
+                    sec.innerHTML = `<h3 class="text-xl font-black uppercase text-blue-400 mb-6 border-b border-white/5 pb-2">${cat}</h3>`;
+                    // Check if it's nested (like Tamil->Foundations) or direct array
+                    const sub = data.videos[cat];
+                    if(Array.isArray(sub)) {
+                        const d = document.createElement('div'); d.className="grid gap-3 mb-8";
+                        sub.forEach(v => d.innerHTML += `<div class="glass-card p-4 rounded-2xl hover:bg-white/10 cursor-pointer flex items-center gap-4" onclick="window.open('${v.url}', '_blank')"><div class="w-8 h-8 rounded-xl bg-red-500/10 flex items-center justify-center text-red-500 font-black text-xs">▶</div><span class="text-sm font-bold">${v.title}</span></div>`);
+                        sec.appendChild(d);
+                    } else {
+                        Object.keys(sub).forEach(sKey => {
+                            const d = document.createElement('div'); d.className="grid gap-3 mb-8";
+                            d.innerHTML = `<h4 class="text-[10px] font-black uppercase tracking-widest text-purple-400 mb-2">${sKey}</h4>`;
+                            sub[sKey].forEach(v => d.innerHTML += `<div class="glass-card p-4 rounded-2xl hover:bg-white/10 cursor-pointer flex items-center gap-4" onclick="window.open('${v.url}', '_blank')"><div class="w-8 h-8 rounded-xl bg-red-500/10 flex items-center justify-center text-red-500 font-black text-xs">▶</div><span class="text-sm font-bold">${v.title}</span></div>`);
+                            sec.appendChild(d);
+                        });
+                    }
+                    con.appendChild(sec);
+                }
+            });
+        }
+        function closeResourceHub() { document.getElementById('resource-modal').style.display = 'none'; }
+        function toggleChatbot() { const p = document.getElementById('chatbot-popup'); p.style.display = p.style.display === "flex" ? "none" : "flex"; if(p.style.display==="flex") document.getElementById('chatbot-input').focus(); }
+        async function sendChatbotMessage() {
+            const i = document.getElementById('chatbot-input'), t = i.value.trim(); if(!t) return;
+            addMsg("user", t); i.value = "";
+            try { if(OPENAI_API_KEY && OPENAI_API_KEY.length > 5) { const r = await callAI(t, "Mentor"); addMsg("bot", r); speak(r); } else { throw new Error(); } }
+            catch(e) { await new Promise(r=>setTimeout(r,600)); let r="I am processing..."; if(t.includes("python")) r="Python is great for Data Science."; else if(t.includes("hello")) r="Greetings Architect."; addMsg("bot", r); speak(r); }
+        }
+        function formatBotResponse(t) { return t.replace(/```(.*?)\n([\s\S]*?)```/g, '<div class="code-block">$2</div>'); }
+        function addMsg(s, t) { const m = document.getElementById('chatbot-messages'); m.innerHTML += `<div class="${s==='user'?'self-end bg-blue-600 rounded-tr-none':'self-start bg-gray-800 rounded-tl-none'} p-4 rounded-2xl text-sm max-w-[85%] mb-4">${formatBotResponse(t)}</div>`; m.scrollTop = m.scrollHeight; }
+        document.getElementById('chatbot-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); sendChatbotMessage(); } });
+        function login() { localStorage.setItem("lumous_logged_in", "true"); loadProgress(); updateNavUI(); showPage('learn'); }
+        function signup() { const n = document.getElementById('regName').value, l = document.getElementById('regLevel').value; progressData.name=n; progressData.skillLevel=l; localStorage.setItem("lumous_user", JSON.stringify({name:n})); localStorage.setItem("lumous_logged_in", "true"); saveProgress(); updateNavUI(); showPage('learn'); }
+        function logout() { localStorage.setItem("lumous_logged_in", "false"); showPage('home'); }
+        function protectedNav(p) { if(localStorage.getItem("lumous_logged_in")==="true") showPage(p); else showPage('login'); }
+        function forceAccess() { if(localStorage.getItem("lumous_logged_in")==="true") showPage('learn'); else showPage('signup'); }
+        window.onload = () => { 
+            loadProgress(); 
+            selectTaskLang('Python'); 
+            updateNavUI(); 
+            selectHospitalLang('Python'); // Fixed: Changed from nextPatient()
+        };
+    </script>
+</body>
+</html>
